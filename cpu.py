@@ -8,18 +8,23 @@ Each character from U+E000 to U+EFFF is a 12-bit machine word (see asm.py). The 
 where data is words below 0x800, and input is any other characters, or words from 0x800 up. The
 glyph buffer, once loaded, is the whole machine:
 
-    output OUT | r0..r7 | LH LL F VH VL | program: slot W slot W ... | ! | RAM | input
+    SCR screen | output OUT | r0..r7 | LH LL F VH VL | program: slot W slot W ... | ! | RAM | input
 
     OUT     where output is inserted; it also says whether the CPU is still running
     LH LL   the latch: two hex digits, where operands arrive and results are made.
             A digit from 16 to 31 means "minus 16, and carry"
     F       the zero and carry flags
-    VH VL   the value on its way to RAM
+    VH VL   the value on its way to memory
     slot.n  the address of the next word. The word being executed is A instead of W
 
 Registers and RAM are pairs of hex digits too. Every glyph carries its own address, and rules
 can ignore any set of glyphs, so a rule that ignores all RAM but byte 37 finds byte 37 right
 next to the latch. That gives random access without searching.
+
+Addresses from 128 up are the screen, 32 by 32 pixels. Its glyphs are memory and picture at once: each one
+draws the four pixels it holds. They come first, so that the length of the program can't move them. Rules
+can only change what is to the right of where they start, so a write to the screen waits in OUT (poke.n)
+until the next cycle, which begins at SCR.
 
 A cycle is three lookups: read (operand to latch), execute, and step (go to the next word). They
 start other lookups, one for each register, address or operation.
@@ -34,7 +39,7 @@ from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
-from asm import BASE, RAM, WORDS, decode, disassemble
+from asm import BASE, MEMORY, RAM, WORDS, decode, disassemble
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--cycles", type=int, default=2000, help="instructions to run before giving up")
@@ -65,30 +70,30 @@ LH, LL = [f"LH.{x}" for x in X2], [f"LL.{x}" for x in X2]
 VH, VL = [f"VH.{x}" for x in X], [f"VL.{x}" for x in X]
 F = {(z, c): f"F.{z}{c}" for z in (0, 1) for c in (0, 1)}
 SLOT, SLOTJ = [f"slot.{n}" for n in range(WORDS)], [f"jump.{n}" for n in range(WORDS)]
-MH = [[f"m{k}h.{x:X}" for x in X] for k in range(RAM)]
-ML = [[f"m{k}l.{x:X}" for x in X] for k in range(RAM)]
+MH = [[f"m{k}h.{x:X}" for x in X] for k in range(MEMORY)]     # from address RAM up, these are the screen
+ML = [[f"m{k}l.{x:X}" for x in X] for k in range(MEMORY)]
+POKE = {k: f"poke.{k}" for k in range(RAM, MEMORY)}
 NH, NL = [f"newh.{x:X}" for x in X], [f"newl.{x:X}" for x in X]     # RAM without an address yet
 O = {c: f"o.{c}" for c in [*range(32, 127), 10]}
 O_OTHER = "o.other"
-MSG = {"time": "?out of time", "left": "?no instruction", "addr": "?bad address",
-       "ins": "?bad instruction", "long": "?program too long"}
+MSG = {"time": "?out of time", "left": "?no instruction", "ins": "?bad instruction", "long": "?program too long"}
 msg = {k: "msg." + k for k in MSG}
-STOP = {k: "OUT." + k for k in ("ok", "addr", "ins")}
+STOP = {k: "OUT." + k for k in ("ok", "ins")}
 outs = [*O.values(), O_OTHER, *msg.values()]
 flat = lambda t: [g for row in t for g in row]
 
 tiles = [*W, *TILE]
 marks = [*A, *P.values(), *IN.values(), *INH.values(), *USED.values(), *flat(H), *flat(L), *LH, *LL, *VH, *VL,
          "LH.off", *F.values(), *SLOT, *SLOTJ, "slot", "wait", "bang", *flat(MH), *flat(ML), *NH, *NL,
-         "BOOT", "OUT", *STOP.values(), "fill", "fill2", *outs]
+         "BOOT", "SCR", "OUT", *POKE.values(), *STOP.values(), "fill", "fill2", *outs]
 parts = [f"op.{i}" for i in sorted({disassemble(w)[0] for w in range(4096)})] + \
-        [f"arg.{i}" for i in sorted({disassemble(w)[1] for w in range(4096)} - {""})]
+        [f"arg.{i}" for i in sorted({disassemble(w)[1] for w in range(4096)} - {""})] + [f"px.{x:X}" for x in X[1:]]
 order = [".notdef", *vis, *KEY, *tiles, *marks, *parts]
 assert len(order) == len(set(order)) < 65536
 gid = {g: i for i, g in enumerate(order)}
 
 # ------------------------------------------------------------------- outlines
-ADV, OUT_Y, PANEL_Y = 618, -1150, -2050
+ADV, OUT_Y, PANEL_Y, SCREEN_Y, PIXEL = 618, -1150, -2050, -2300, 100
 def draw(items):
     pen = TTGlyphPen(None)
     for g, scale, x, y in items:
@@ -106,6 +111,11 @@ SMALL, TOP_Y, ARG_Y, PAD = .42, 440, 40, 90
 def half(s, y): return draw(text(s, PAD, y, SMALL))
 for p in parts:
     kind, s = p.split(".", 1)
+    if kind == "px":                    # four pixels, a little too big so that no gaps show between them
+        pen, bits = TTGlyphPen(None), f"{int(s, 16):04b}0"
+        for i in range(4):
+            if bits[i] == "1" and (i == 0 or bits[i - 1] == "0"): box(pen, i * PIXEL, -PIXEL - 4, bits.index("0", i) * PIXEL + 4, 0)
+        glyphs[p] = pen.glyph(); continue
     pen = half(s, TOP_Y if kind == "op" else ARG_Y)
     if kind == "op": box(pen, 30, -60, 50, 780)
     glyphs[p] = pen.glyph()
@@ -136,13 +146,22 @@ for r in REG:
         glyphs[L[r][x]] = draw(text(f"{x:X}", (r * 6.2 + 4) * STEP, PANEL_Y, .5)).glyph()
 for (z, c), g in F.items(): glyphs[g] = draw(text(("Z" if z else "-") + ("C" if c else "-"), 8 * 6.2 * STEP, PANEL_Y, .5)).glyph()
 
+# A digit of the screen is the picture of its four pixels, moved to where they belong.
+for k in range(RAM, MEMORY):
+    row, column = divmod(k - RAM, 4)
+    for M, half_ in ((MH, 0), (ML, 4)):
+        for x in X[1:]:
+            pen = TTGlyphPen(dict.fromkeys(parts))
+            pen.addComponent(f"px.{x:X}", (1, 0, 0, 1, (column * 8 + half_) * PIXEL, SCREEN_Y - row * PIXEL))
+            glyphs[M[k][x]] = pen.glyph()
+
 fb = FontBuilder(1000, isTTF=True)
 fb.setupGlyphOrder(order)
 fb.setupCharacterMap({**chars, 0xA0: v[" "], **{BASE + w: g for w, g in enumerate(W)}})
 fb.setupGlyf(glyphs)
 glyf = fb.font["glyf"]
 fb.setupHorizontalMetrics({g: (adv[g], getattr(glyf[g], "xMin", 0) or 0) for g in order})
-asc, desc = 950, PANEL_Y - 200
+asc, desc = 950, SCREEN_Y - 32 * PIXEL - 100
 fb.setupHorizontalHeader(ascent=asc, descent=desc)
 fb.setupNameTable({
     "copyright": "Copyright 2022 The Fragment-Mono Project Authors (https://github.com/weiweihuanghuang/fragment-mono). CPU added.",
@@ -239,7 +258,7 @@ run(lookup(REVERSE, [reverse({**P, "wait": "slot"}, [*bang, *pAll, "slot"])]))
 front = [*pAll, "slot", "bang"]
 start = multi({g: ["BOOT", g] for g in front})
 run(lookup(CHAIN, [ctx([front], back=[front]), ctx([front], [(0, start)])]))
-run(multi({"BOOT": ["OUT", *(g for r in REG for g in (H[r][0], L[r][0])), LH[0], LL[0], F[0, 0], VH[0], VL[0]]}))
+run(multi({"BOOT": ["SCR", *(g for k in POKE for g in (MH[k][0], ML[k][0])), "OUT", *(g for r in REG for g in (H[r][0], L[r][0])), LH[0], LL[0], F[0, 0], VH[0], VL[0]]}))
 # Memory: the data, then zeros. Each byte learns its address from the one before.
 run(multi({TILE[b]: [TILE[b], NH[b >> 4], NL[b & 15]] for b in range(256)}))
 last = bang + NL
@@ -248,7 +267,7 @@ run(multi({"fill": ["fill2"] * 16})); run(multi({"fill2": [NH[0], NL[0]] * (RAM 
 byte = {"nh": NH, "nl": NL, "bang": bang, **{f"m{k}": ML[k] for k in range(RAM)}}
 name = [single({**dict(zip(NH, MH[k])), **dict(zip(NL, ML[k]))}) for k in range(RAM)]
 run(lookup(CHAIN, [classes(byte, [((f"m{k - 1}" if k else "bang",), ("nh", "nl"), (), [(0, name[k]), (1, name[k])])
-                                  for k in range(RAM)])], bang + NH + NL + flat(ML)))
+                                  for k in range(RAM)])], bang + NH + NL + flat(ML[:RAM])))
 # Input: undo the editor's smart punctuation, and mark the first character.
 em, en, dots = v["\u2014"], v["\u2013"], v["\u2026"]
 run(multi({IN[em]: [IN[v["-"]]] * 2, IN[en]: [IN[v["-"]]] * 2, IN[dots]: [IN[v["."]]] * 3}))
@@ -306,24 +325,34 @@ write = [lookup(CHAIN, [classes({"o": ["OUT"], "rh": H[r], "rl": L[r], **hl},
 shr = lookup(CHAIN, [classes(hl, every(lambda h, l: ((), (f"h{h}", f"l{l}"), (),
     [(0, to(LH[h >> 1 | (l & 1) << 4], LH)), (1, to(LL[l >> 1 | (h & 1) << 3], LL))])))], latch)
 
-# RAM. Addresses from RAM up stop the machine.
+# Memory. RAM is to the right of the latch, and the screen to its left.
 stop = {k: to(s, ["OUT"]) for k, s in STOP.items()}
 off = to("LH.off", LH)                  # without a latch no rule even starts, so a halted CPU costs no time
-check = lookup(CHAIN, [ctx([["OUT"], LH[RAM // 16:16]], [(0, stop["addr"]), (1, off)])], ["OUT", *LH])
 def load(k):
+    if k >= RAM: return [(0, copy(MH[k], LH, setH)), (1, copy(ML[k], LL, setL))]
     hi = lookup(CHAIN, [classes({"lh": LH, "ll": LL, **digits("m", MH[k])},
                                 [((), ("lh", "ll"), (f"m{x}",), [(0, setH[x])]) for x in X])], latch + MH[k])
     lo = lookup(CHAIN, [classes({"ll": LL, **digits("m", ML[k])},
                                 [((), ("ll",), (f"m{x}",), [(0, setL[x])]) for x in X])], LL + ML[k])
     return [(0, hi), (1, lo)]
-setM = [single({**{MH[k][b]: MH[k][x] for k in range(RAM) for b in X}, **{ML[k][b]: ML[k][x] for k in range(RAM) for b in X}}) for x in X]
+setM = [single({M[k][b]: M[k][x] for M in (MH, ML) for k in range(MEMORY) for b in X}) for x in X]
 def store(k):
     part = lambda V, M: lookup(CHAIN, [classes({"m": M, **digits("v", V)}, [((), (f"v{x}", "m"), (), [(1, setM[x])]) for x in X])], V + M)
     return [(2, part(VH, MH[k])), (3, part(VL, ML[k]))]
-addresses = [(k >> 4, k & 15, k) for k in range(RAM)]
+addresses = [(k >> 4, k & 15, k) for k in range(MEMORY)]
 loads = lookup(CHAIN, [classes(hl, [((), (f"h{h}", f"l{l}"), (), load(k)) for h, l, k in addresses])], latch)
-stores = lookup(CHAIN, [classes({**hl, "vh": VH, "vl": VL}, [((), (f"h{h}", f"l{l}", "vh", "vl"), (), store(k)) for h, l, k in addresses])],
+stores = lookup(CHAIN, [classes({**hl, "vh": VH, "vl": VL}, [((), (f"h{h}", f"l{l}", "vh", "vl"), (), store(k)) for h, l, k in addresses[:RAM]])],
                 latch + VH + VL)
+poke = lookup(CHAIN, [classes({"o": ["OUT"], **hl}, [((), ("o", f"h{h}", f"l{l}"), (), [(0, to(POKE[k], ["OUT"]))])
+                                                     for h, l, k in addresses[RAM:]])], ["OUT", *latch])
+def paint(k):
+    part = lambda V, M: lookup(CHAIN, [classes({"s": ["SCR"], "m": M, **digits("v", V)},
+                                               [((), ("s", "m"), (f"v{x}",), [(1, setM[x])]) for x in X])], ["SCR", *V, *M])
+    return [(0, part(VH, MH[k])), (0, part(VL, ML[k]))]
+pokes = list(POKE.values())
+paints = lookup(CHAIN, [classes({"s": ["SCR"], **{k: [g_] for k, g_ in POKE.items()}},
+    [((), ("s", k), (), [*paint(k), (1, to("OUT", pokes))]) for k in POKE])], ["SCR", *pokes])
+finish_poke = ctx([["SCR"]], [(0, paints)], ahead=[pokes])
 setVH, setVL = [to(VH[x], VH) for x in X], [to(VL[x], VL) for x in X]
 value = [[(4, copy(H[r], VH, setVH)), (5, copy(L[r], VL, setVL))] for r in REG]
 
@@ -362,13 +391,13 @@ for key in [k for k in g if k not in state and k != "f"]:
     elif op in ALU: acts = [(2, low(op, r)), (1, high(op, r)), (1, flags), (0, write[r])]
     elif op == "CMP": acts = [(2, low("SUB", r)), (1, high("SUB", r)), (1, flags)]
     elif op == "SHR": acts = [(1, shr), (1, flags), (0, write[r])]
-    elif op == "LD": acts = [(0, check), (1, loads), (1, flags), (0, write[r])]
-    elif op == "ST": acts = [(0, check), *value[r], (1, stores)]
+    elif op == "LD": acts = [(1, loads), (1, flags), (0, write[r])]
+    elif op == "ST": acts = [(0, poke), *value[r], (1, stores)]
     elif op == "IN": acts = [(1, get), (1, flags), (0, write[r])]
     elif op in ("OUT", "OUTN"): acts = [(0, put if op == "OUT" else putn)]
     else: acts = [(0, stop["ok" if op == "HLT" else "ins"]), (1, off)]
     rules.append(((), ("o", "lh", "ll", "f", "vh", "vl"), (key,), acts))
-execute = lookup(CHAIN, [classes(g_jump, jumps), classes(g, rules)], ["OUT", *latch, *F.values(), *VH, *VL, *A])
+execute = lookup(CHAIN, [finish_poke, classes(g_jump, jumps), classes(g, rules)], ["SCR", *pokes, "OUT", *STOP.values(), *latch, *F.values(), *VH, *VL, *A])
 
 # ------------------------------------------------------------ cycle 3/3: step
 step = lookup(CHAIN, [classes({"a": A, "slot": SLOT, "jump": SLOTJ, "w": W}, [
@@ -383,9 +412,10 @@ for _ in range(args.cycles):
     for l in (start, execute, step): run(l)
 
 # -------------------------------------------------------------------- epilogue
+run(lookup(CHAIN, [finish_poke], ["SCR", *pokes]))
 run(lookup(CHAIN, [ctx([["OUT"]], [(0, to(msg["time"], ["OUT"]))], ahead=[A]),
                    ctx([["OUT"]], [(0, to(msg["left"], ["OUT"]))])], ["OUT", *A]))
-run(single({**dict(zip(A, W)), "bang": v["!"], STOP["addr"]: msg["addr"], STOP["ins"]: msg["ins"],
+run(single({**dict(zip(A, W)), "bang": v["!"], STOP["ins"]: msg["ins"],
             **{x: g_ for D in (P, IN, INH, USED) for g_, x in D.items()}}))
 
 # ------------------------------------------------------------------------ GDEF

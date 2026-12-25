@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="script-src 'none'">
+<title>Tic-tac-toe without JavaScript</title>
+<meta name="description" content="A game of tic-tac-toe with no JavaScript. The opponent is a program that runs inside a font.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'><path fill='%2310243a' d='M0 0h1v1H0zM4 0h1v1H4zM1 1h1v1H1zM3 1h1v1H3zM2 2h1v1H2zM1 3h1v1H1zM3 3h1v1H3zM0 4h1v1H0zM4 4h1v1H4z'/></svg>">
+<style>
+@font-face { font-family: "Familjen Grotesk"; src: url(web/FamiljenGrotesk.ttf); font-weight: 400 700; font-display: swap }
+@font-face { font-family: CPUFont; src: url(CPUFont.ttf); font-display: block }
+
+/* 1. Your moves are the digits of one number. Moves 1, 5 and 9 make -1159000000: a 1, then a digit for each move.
+      A ticked box adds its digit in the place of its move. */
+form { counter-reset: moves -1000000000 }
+.turn input:checked { counter-increment: moves calc(-1 * var(--square) * var(--place)) }
+.turn input:nth-of-type(1):checked { --square: 1 }
+.turn input:nth-of-type(2):checked { --square: 2 }
+.turn input:nth-of-type(3):checked { --square: 3 }
+.turn input:nth-of-type(4):checked { --square: 4 }
+.turn input:nth-of-type(5):checked { --square: 5 }
+.turn input:nth-of-type(6):checked { --square: 6 }
+.turn input:nth-of-type(7):checked { --square: 7 }
+.turn input:nth-of-type(8):checked { --square: 8 }
+.turn input:nth-of-type(9):checked { --square: 9 }
+
+/* 2. This is how to write that number. The digits are the characters that CPUFont reads as bytes from 0 to 9, and
+      the minus sign is the whole program (programs/tictactoe.asm). So the number, written out, is the program
+      followed by its input. It has to be a single piece of text, or Safari won't show it to the font as one. */
+@counter-style game { system: numeric; symbols: "\E800" "\E801" "\E802" "\E803" "\E804" "\E805" "\E806" "\E807" "\E808" "\E809";
+  negative: "\E46A \ED00 \ED00 \EEB7 \E909 \EC10 \EE89 \E474 \EE02 \E46A \E101 \EC90 \E8F0 \E8D9 \E9DD \EEB6 \E230 \E600 \EC12 \EC31 \E8A9 \EC12 \EC11 \E8B1 \E8A9 \EC12 \EC11 \E8B1 \E8A9 \E9BE \EEAA \E9BA \EF22 \E862 \E148 \E9A1 \EF12 \E8A7 \E9E8 \EEAC \E826 \EE2B \E420 \E92B \EC02 \E8A9 \EC10 \EF2C \E103 \EC90 \E120 \E9C1 \EF02 \EE37 \E409 \E000 \E280 \EC10 \E891 \E891 \E891 \E310 \E893 \EC31 \ECB2 \E8AC \E899 \E831 \EA3F \EF3F \E31F \E923 \E832 \EA3B \E9BB \EF4E \E31D \E8A3 \E889 \E309 \E983 \EF39 \EC04 \EED7 \ED80 \E8C9 \EE52 \EDF0 !\E000 \E000 \E000 \E000 \E000 \E000 \E000 \E000 \E000 \E044 \E072 \E061 \E077 \E02E \E000 \E000 \E001 \E001 \E001 \E001 \E001 \E001 \E001 \E0FF \E001 \E045 \E029 \E011 \E029 \E045 \E001 \E0FF \E049 \E020 \E077 \E069 \E06E \E021 \E000 \E000 \E001 \E039 \E045 \E045 \E045 \E039 \E001 \E0FF \E000 \E001 \E002 \E003 \E004 \E005 \E006 \E007 \E008 \E000 \E003 \E006 \E001 \E004 \E007 \E002 \E005 \E008 \E000 \E004 \E008 \E002 \E004 \E006 \E004 \E002 \E004 \E006 \E008 \E002 \E004 \E004 \E004 \E004 \E003 \E006 \E004 \E004 \E002 \E002 \E008 \E008 \E008 \E007 \E008 \E005 \E005 \E003 \E003 \E008 \E004 \E003 \E004 \E005 \E008 \E001 \E000 \E002 \E059 \E06F \E075 \E072 \E020 \E074 \E075 \E072 \E06E \E000 \E054 \E061 \E06B \E065 \E06E \E000 " }
+
+/* 3. The font runs it. Browsers limit a font's work by the length of the text, so invisible zeros make it longer.
+      The text has to come after the boxes, or they are not counted yet. */
+.cpu { --zeros: "\E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 \E800 " }
+.cpu::after { font-family: CPUFont; font-weight: 400; line-height: normal; white-space: pre;
+  content: counter(moves, game) var(--zeros) var(--zeros) var(--zeros) var(--zeros) var(--zeros) var(--zeros) var(--zeros) var(--zeros) }
+
+/* Only one move can be made at a time: the first one without a tick. */
+.turn { position: absolute; inset: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template: 8fr 8fr 7fr / 8fr 8fr 7fr; z-index: 1; visibility: hidden }
+.turn:first-of-type:not(:has(:checked)), .turn:has(:checked) + .turn:not(:has(:checked)) { visibility: visible }
+.turn legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+.turn input { appearance: none; margin: 0; cursor: pointer }
+.turn input:hover { background: #8fb9c955 }
+.turn input:focus-visible { outline: 3px solid var(--red); outline-offset: -3px }
+
+:root { --sheet: #cfe6ee; --strip: #fff; --ink: #10243a; --soft: #3d566c; --line: #8fb9c9; --red: #c8203a; --edge: clamp(1.1rem, 5vw, 4rem);
+  --side: min(100vw - 2 * var(--edge), 25rem) }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--sheet); color: var(--ink); font: 1.125rem/1.5 "Familjen Grotesk", sans-serif }
+main { max-width: 72rem; margin: 0 auto; padding: clamp(2rem, 6vw, 4.5rem) var(--edge) 4rem }
+h1 { margin: 0 0 1rem; font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1; letter-spacing: -.03em; text-wrap: balance }
+h2 { margin: 3.5rem 0 .5rem; font-size: 1.6rem; line-height: 1.1; letter-spacing: -.015em }
+p { margin: 0 0 1rem; max-width: 62ch }
+a { color: inherit; text-underline-offset: .15em }
+a:hover { color: var(--red) }
+code { font: inherit; font-weight: 700 }
+form { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 0 3rem; align-items: start }
+form > div + div { align-self: center }
+form section { grid-column: 1 / -1; min-width: 0 }
+@media (max-width: 52rem) { form { display: block } form > div { margin-top: 1.25rem } }
+button { font: inherit; font-size: 1rem; line-height: 1.2; padding: .55rem .9rem; border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); cursor: pointer }
+button:hover { background: var(--strip) }
+button:focus-visible, a:focus-visible, .machine:focus-visible { outline: 3px solid var(--red); outline-offset: 2px }
+
+/* The same text three times. Each window shows a different part of what the font draws. */
+.window { position: relative; overflow: hidden; background: var(--strip); box-shadow: 0 0 0 1px var(--line) }
+.window::after { position: absolute; left: 0 }
+.screen { width: var(--side); height: var(--side); font-size: calc(var(--side) / 2.3) }
+.screen::after { top: -3.25em }
+.message { height: 1em; font-size: 2.5rem; background: none; box-shadow: none; margin-bottom: 1.25rem }
+.message::after { top: -1.33em }
+.machine { height: 8.3em; font-size: 1.1rem; overflow: auto hidden; margin: 1.25rem 0 }
+.machine::after { top: .9em; left: 1em }
+.screen, .machine, .message { font-family: CPUFont }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tic-tac-toe without JavaScript</h1>
+  <p>You are X. Your opponent is a program running inside a font.</p>
+  <form autocomplete="off">
+    <div class="window screen cpu">
+      <fieldset class="turn" style="--place: 100000000"><legend>Move 1</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 10000000"><legend>Move 2</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 1000000"><legend>Move 3</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 100000"><legend>Move 4</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 10000"><legend>Move 5</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 1000"><legend>Move 6</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 100"><legend>Move 7</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 10"><legend>Move 8</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+      <fieldset class="turn" style="--place: 1"><legend>Move 9</legend>
+        <input type="checkbox" aria-label="top left"><input type="checkbox" aria-label="top centre"><input type="checkbox" aria-label="top right">
+        <input type="checkbox" aria-label="middle left"><input type="checkbox" aria-label="centre"><input type="checkbox" aria-label="middle right">
+        <input type="checkbox" aria-label="bottom left"><input type="checkbox" aria-label="bottom centre"><input type="checkbox" aria-label="bottom right">
+      </fieldset>
+    </div>
+    <div>
+      <div class="window message cpu"></div>
+      <button type="reset">New game</button>
+    </div>
+
+    <section>
+      <h2>The whole game, as text</h2>
+      <p>This is the line of text that the font is drawing: 88 instructions, 122 bytes of data and your moves. The board above is the same text, moved so that only the font’s screen shows.</p>
+      <div class="window machine cpu" tabindex="0" role="img" aria-label="The program, drawn by the font as a row of instructions"></div>
+
+      <h2>How it works</h2>
+      <p>The squares are checkboxes. CSS turns the ones you ticked into digits of a number, and writes that number with the program as its minus sign. The font, <a href="./#h-cpu">CPUFont</a>, is an 8-bit CPU, so drawing the text means running it: it replays the game, works out its own moves, and draws the board on its 32 by 32 pixel screen.</p>
+      <p>The font remembers nothing between moves. The ticked boxes are the only memory, and <code>New game</code> is an ordinary reset button. This page also tells your browser to refuse any script.</p>
+      <p>It wins if it can, blocks if it must, and otherwise looks up a reply in a table of 34 numbers. That is enough to never lose. The <a href="https://github.com/fabio914/brainfuck-font/blob/main/programs/tictactoe.asm">program is on GitHub</a>.</p>
+    </section>
+  </form>
+</main>
+</body>
+</html>

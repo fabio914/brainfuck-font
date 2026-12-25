@@ -15,7 +15,7 @@ text, or words from 0x800 up, which stand for the byte in their low 8 bits.
 import argparse, re, sys
 
 BASE = 0xE000                       # character of word 0
-WORDS, RAM = 128, 128               # longest program, bytes of memory
+WORDS, RAM, MEMORY = 128, 128, 256  # longest program, bytes of RAM, and the screen after them: 32 rows of 4 bytes
 OPS = ["MOV", "ADD", "SUB", "CMP", "AND", "OR", "XOR", "SHR", "LD", "ST", "IN", "SYS", "JMP", "JZ", "JNZ", "JC"]
 SYS = {"OUT": 0, "OUTN": 1, "JR": 2, "HLT": 7}      # what SYS does is in its rd field
 ALIAS = {"JE": "JZ", "JNE": "JNZ", "JB": "JC"}      # nicer names after a CMP

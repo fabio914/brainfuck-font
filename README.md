@@ -111,7 +111,7 @@ underneath.
 
 ![Three programs running on the CPU](Screenshots/cpu.png)
 
-Install it and open `cpu-hello.rtf`, `cpu-fibonacci.rtf` or `cpu-primes.rtf`. To write your own, use the assembler:
+Install it and open `cpu-hello.rtf`, `cpu-fibonacci.rtf`, `cpu-primes.rtf` or `cpu-sierpinski.rtf`. To write your own, use the assembler:
 
             MOV r1, text
     next:   LD  r0, [r1]
@@ -128,7 +128,7 @@ Install it and open `cpu-hello.rtf`, `cpu-fibonacci.rtf` or `cpu-primes.rtf`. To
     python3 asm.py programs/hello.asm --list                  # show the words
     python3 asm.py programs/reverse.asm --input stressed      # input comes after the data
 
-There are eight registers, `r0` to `r7`, 128 bytes of memory, and up to 128 words of program.
+There are eight registers, `r0` to `r7`, 128 bytes of memory, a screen, and up to 128 words of program.
 
 | Bits | Meaning |
 | --- | --- |
@@ -146,9 +146,17 @@ There are eight registers, `r0` to `r7`, 128 bytes of memory, and up to 128 word
 
 `MOV`, `ST`, `OUT` and jumps leave the flags alone. Everything else sets them.
 
-Limits:
+### The screen
+
+Addresses 128 to 255 are a screen of 32 by 32 pixels, drawn below the registers. Each row is 4 bytes, and the highest bit
+is on the left. Programs can read it back too. `programs/sierpinski.asm` is an example.
+
+The glyphs that hold these bytes are also the picture: each one draws its own four pixels, so drawing needs no extra rules.
+
+### Limits
 
 - A program can run **2,000 instructions**, then `?out of time`. It has to stay on one line.
+- It needs at least two instructions in TextEdit, because CoreText won't let a very short text grow this much.
 - Program and memory are separate, so programs can't change themselves.
 - **In Chrome and Firefox**, use `asm.py --browser`. It adds invisible characters, because browsers limit a font's work by
   the length of the text, and writes the input as words, because Chrome shapes ordinary letters separately.
@@ -161,12 +169,29 @@ lookups (read the operand, execute, step), which start others for the register, 
     python3 tests/test_cpu.py CPUFont.ttf 2000 /tmp/ctshape 120
     python3 tests/test_cpu.py CPUFont.ttf 2000 /tmp/ctshape 120 --only browser      # needs uharfbuzz
 
+### Tic-tac-toe without JavaScript
+
+![A game of tic-tac-toe](Screenshots/tictactoe.png)
+
+[`tictactoe.html`](https://fabio914.github.io/brainfuck-font/tictactoe.html) is a game with no script at all. The opponent
+is `programs/tictactoe.asm`, running in the font, and it never loses.
+
+- The squares are checkboxes. CSS counters turn the ticked ones into the digits of a number.
+- A `@counter-style` writes that number for the font. Its digits are input bytes and its minus sign is the whole program,
+  so the number, written out, is the program followed by your moves.
+- The font can't remember anything, so it replays the game from the start after each move.
+
+After changing the program, copy the new text into `tictactoe.html`. `tests/test_tictactoe.py` checks that it matches, and
+plays every possible game in the emulator.
+
+### Testing it
+
 The tests compare the font with an emulator (`tests/emu.py`). The website has its own copy of the assembler in
 `web/asm.js`, and `tests/test_asm_js.py` (needs Node.js) checks that it agrees with `asm.py`.
 
 ## Website
 
-`index.html` is the whole site. It uses the fonts in this folder and in `web/`, and the programs in `programs/`. To preview it, run
+`index.html` is the main page, and `tictactoe.html` the game. They use the fonts in this folder and in `web/`, and the programs in `programs/`. To preview it, run
 `python3 -m http.server` here and open <http://localhost:8000>.
 
 ## License
