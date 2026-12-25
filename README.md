@@ -68,8 +68,34 @@ already changed by the time the cell is processed. Every cell glyph therefore st
     python3 rule110.py --rule 30     # Rule30.ttf, or any other rule from 0 to 255
     python3 tests/test_rule110.py Rule110.ttf 110 64 /tmp/ctshape
 
+## Bonus: Game of Life
+
+`LifeFont.ttf` plays [Conway's Game of Life](https://en.wikipedia.org/wiki/Conway%27s_Game_of_Life) on a 40 by 30
+board. A font has no clock, so **your typing is the clock**.
+
+![A glider gun drawn by the font](Screenshots/life.gif)
+
+Install it, open `life-glider.rtf` or `life-gun.rtf`, put the cursor at the end, and hold down the `.` key. Every
+character after the `!` is one generation. Delete goes back in time.
+
+Patterns are in [RLE](https://conwaylife.com/wiki/Run_Length_Encoded), the usual format for sharing them: `b` is a
+dead cell, `o` a live one, `$` ends a row, and numbers repeat. Paste only the pattern, without the `x = ...` line, and
+keep it on one line. Start with `5$` to move it down five rows.
+
+- The clock stops at generation 200. Patterns can be up to 200 characters long.
+- Cells beyond the edge are always dead, so gliders crash into it.
+- The board appears once there are 6 characters, counting the `!` and the ticks. CoreText won't let a shorter text
+  grow that much.
+
+The font unrolls the pattern into one long line of cells, so the cell above is always 41 glyphs back. Each generation
+is three lookups: start the cells whose time has come, add up each cell with its left and right neighbours, then
+combine that with the rows above and below. Runs of empty space are skipped 20 cells at a time.
+
+    python3 life.py                  # LifeFont.ttf, see --help for other sizes
+    python3 tests/test_life.py LifeFont.ttf 40 30 200 /tmp/ctshape
+
 ## License
 
-The code is under the MIT License (`LICENSE`). The fonts (`BrainFont.ttf`, `Rule110.ttf` and
-`base/FragmentMono-Regular.ttf`) are under the SIL Open Font License (`OFL.txt`). Their letter shapes are from
+The code is under the MIT License (`LICENSE`). The fonts (`BrainFont.ttf`, `Rule110.ttf`,
+`LifeFont.ttf` and `base/FragmentMono-Regular.ttf`) are under the SIL Open Font License (`OFL.txt`). Their letter shapes are from
 [Fragment Mono](https://github.com/weiweihuanghuang/fragment-mono).
