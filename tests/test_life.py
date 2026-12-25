@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Compares LifeFont with a normal Game of Life, in CoreText and HarfBuzz.
-usage: test_life.py font.ttf width height ticks path/to/ctshape [random pattern count]"""
+usage: test_life.py font.ttf width height ticks path/to/ctshape [random pattern count] [--browser]
+--browser also tests the HarfBuzz in the uharfbuzz package, which is as strict as current browsers."""
 import random, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
+browser = "--browser" in sys.argv
+if browser: sys.argv.remove("--browser")
 font, ct = sys.argv[1], sys.argv[5]
 W, H, N = map(int, sys.argv[2:5])
 count = int(sys.argv[6]) if len(sys.argv) > 6 else 60
@@ -59,6 +62,14 @@ texts += ["bo$2bo$3o", "!", "...!..", "3o!\u2026\u2014x!", "$$3o!.", f"{W + 1}o!
 texts += [soup() + "!" + "." * rnd.choice([0, 1, 2, 7, 25, N]) for _ in range(count)]
 engines = {"CoreText": [ct, font],
            "HarfBuzz": ["hb-shape", "--no-positions", "--no-clusters", "--font-file", font, "--text-file", "-"]}
+NEW_HB = """import sys, uharfbuzz as hb
+font = hb.Font(hb.Face(hb.Blob.from_file_path(sys.argv[1])))
+for line in sys.stdin:
+    b = hb.Buffer(); b.add_str(line.rstrip(chr(10))); b.guess_segment_properties()
+    try: hb.shape(font, b)
+    except Exception: print("gave up"); continue
+    print("|".join(font.glyph_to_string(i.codepoint) for i in b.glyph_infos))"""
+if browser: engines["Browser HarfBuzz"] = [sys.executable, "-c", NEW_HB, font]
 K = 3
 def shape(job):
     cmd, k = job

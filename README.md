@@ -3,6 +3,8 @@
 A font that runs Brainfuck. There is no app, script or WebAssembly: the interpreter is made of
 OpenType substitution rules (`GSUB`), the same feature that draws ligatures.
 
+**[Try the fonts in your browser](https://fabio914.github.io/brainfuck-font/)**
+
 ![Hello World running in TextEdit](Screenshots/hello.png)
 
 ![Fibonacci running in TextEdit](Screenshots/fib.png)
@@ -94,8 +96,21 @@ combine that with the rows above and below. Runs of empty space are skipped 20 c
     python3 life.py                  # LifeFont.ttf, see --help for other sizes
     python3 tests/test_life.py LifeFont.ttf 40 30 200 /tmp/ctshape
 
+Chrome and Firefox limit how much work a font may do on one text, so there `LifeFont.ttf` goes blank after a few
+generations. The website uses a lighter build that stays within the limit:
+
+    python3 life.py --light --width 40 --height 24 --ticks 150 -o web/LifeFont-web.ttf
+    pip install uharfbuzz            # a HarfBuzz as strict as current browsers
+    python3 tests/test_life.py web/LifeFont-web.ttf 40 24 150 /tmp/ctshape 60 --browser
+
+## Website
+
+`index.html` is the whole site. It uses the fonts in this folder and in `web/`. To preview it, run
+`python3 -m http.server` here and open <http://localhost:8000>.
+
 ## License
 
 The code is under the MIT License (`LICENSE`). The fonts (`BrainFont.ttf`, `Rule110.ttf`,
-`LifeFont.ttf` and `base/FragmentMono-Regular.ttf`) are under the SIL Open Font License (`OFL.txt`). Their letter shapes are from
+`LifeFont.ttf`, `web/LifeFont-web.ttf` and `base/FragmentMono-Regular.ttf`) are under the SIL Open Font License (`OFL.txt`). Their letter shapes are from
 [Fragment Mono](https://github.com/weiweihuanghuang/fragment-mono).
+The website's text is set in Familjen Grotesk, under the same license (`web/FamiljenGrotesk-OFL.txt`).

@@ -34,10 +34,14 @@ ap.add_argument("--width", type=int, default=40)
 ap.add_argument("--height", type=int, default=30)
 ap.add_argument("--ticks", type=int, default=200, help="last generation the font can reach")
 ap.add_argument("--chars", type=int, default=200, help="longest pattern, in characters")
+ap.add_argument("--light", action="store_true", help="stay within HarfBuzz's work limit, for browsers")
 ap.add_argument("-o", "--out", default="LifeFont.ttf")
 args = ap.parse_args()
 W, H, N = args.width, args.height, args.ticks
-SKIPS = [20, 5, 1]
+# HarfBuzz allows each text 4096 units of work per character (65536 at least), and a rule that
+# matches is charged for its whole reach, even if it changes nothing. Rules that fail are free,
+# so the light version skips only whole empty rows. That is slower, but goes much further.
+SKIPS = [W] if args.light else [20, 5, 1]
 # CoreText stops once a text has grown to 256 glyphs per character, so shorter ones get no board.
 MIN = -(-((W + 1) * (H + 2) + 3) // 255)
 
@@ -77,6 +81,8 @@ gid = {g: i for i, g in enumerate(order)}
 
 # ------------------------------------------------------------------- outlines
 ADV, PITCH, GAP, TOP, SMALL = 618, 400, 40, -300, .75
+# In a web page, long patterns should fit the field, which also clips anything left of the text.
+TEXT, LEFT = (.6, 100) if args.light else (1, 0)
 def draw(items):
     pen = TTGlyphPen(None)
     for g, scale, x, y in items:
@@ -87,23 +93,23 @@ def text(s, x, y, scale=SMALL): return [(v[ch], scale, x + i * ADV * scale, y) f
 def box(pen, x0, y0, x1, y1):
     pen.moveTo((x0, y1)); pen.lineTo((x1, y1)); pen.lineTo((x1, y0)); pen.lineTo((x0, y0)); pen.closePath()
 def frame(message=""):
-    x1, y1, e, bottom = W * PITCH, TOP, 30, TOP - H * PITCH
-    pen = draw(text(message, 0, bottom - 700))
+    x0, x1, y1, e, bottom = LEFT, LEFT + W * PITCH, TOP, 30, TOP - H * PITCH
+    pen = draw(text(message, LEFT, bottom - 700))
     pad = GAP
-    box(pen, -pad - e, y1 + pad, x1 + pad, y1 + pad + e); box(pen, -pad - e, bottom - e, x1 + pad, bottom)
-    box(pen, -pad - e, bottom, -pad, y1 + pad); box(pen, x1, bottom, x1 + e, y1 + pad)
+    box(pen, x0 - pad - e, y1 + pad, x1 + pad, y1 + pad + e); box(pen, x0 - pad - e, bottom - e, x1 + pad, bottom)
+    box(pen, x0 - pad - e, bottom, x0 - pad, y1 + pad); box(pen, x1, bottom, x1 + e, y1 + pad)
     return pen.glyph()
 glyphs = {g: TTGlyphPen(None).glyph() for g in order}
 adv = dict.fromkeys(order, 0)
-for g in [".notdef", *vis]: glyphs[g], adv[g] = draw([(g, 1, 0, 0)]).glyph(), ADV
+for g in [".notdef", *vis]: glyphs[g], adv[g] = draw([(g, TEXT, 0, 0)]).glyph(), round(ADV * TEXT)
 for (a, r), g in PX.items():
     adv[g] = PITCH
     if a:
         pen = TTGlyphPen(None)
-        box(pen, 0, TOP - (r + 1) * PITCH + GAP, PITCH - GAP, TOP - r * PITCH); glyphs[g] = pen.glyph()
+        box(pen, LEFT, TOP - (r + 1) * PITCH + GAP, LEFT + PITCH - GAP, TOP - r * PITCH); glyphs[g] = pen.glyph()
 for t, g in LABEL.items():
     s = f" gen {t}" + (" (last)" if t == N else "")
-    glyphs[g], adv[g] = draw([(v["!"], 1, 0, 0), *text(s, ADV, 0)]).glyph(), int(ADV * (1 + SMALL * len(s)))
+    glyphs[g], adv[g] = draw([(v["!"], TEXT, 0, 0), *text(s, ADV * TEXT, 0, SMALL * TEXT)]).glyph(), int(ADV * TEXT * (1 + SMALL * len(s)))
 glyphs["FRAME"], glyphs["FRAME.over"] = frame(), frame("?pattern too big")
 
 fb = FontBuilder(1000, isTTF=True)
@@ -114,10 +120,11 @@ glyf = fb.font["glyf"]
 fb.setupHorizontalMetrics({g: (adv[g], getattr(glyf[g], "xMin", 0) or 0) for g in order})
 asc, desc = 950, TOP - H * PITCH - 900                  # one tall line, so nothing gets clipped
 fb.setupHorizontalHeader(ascent=asc, descent=desc)
+name = "LifeFontWeb" if args.light else "LifeFont"
 fb.setupNameTable({
     "copyright": "Copyright 2022 The Fragment-Mono Project Authors (https://github.com/weiweihuanghuang/fragment-mono). Game of Life added.",
-    "familyName": "LifeFont", "styleName": "Regular", "uniqueFontIdentifier": "LifeFont-Regular",
-    "fullName": "LifeFont", "psName": "LifeFont-Regular", "version": "Version 1.000",
+    "familyName": name, "styleName": "Regular", "uniqueFontIdentifier": f"{name}-Regular",
+    "fullName": name, "psName": f"{name}-Regular", "version": "Version 1.000",
     "licenseDescription": "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
     "licenseInfoURL": "https://scripts.sil.org/OFL"})
 fb.setupOS2(sTypoAscender=asc, sTypoDescender=desc, usWinAscent=asc, usWinDescent=-desc)
@@ -272,8 +279,10 @@ live = lambda n: [x for (a, h), x in A.items() if h + n == 3 or a and h + n == 4
 # Most of the board is empty. Skipping that in long runs keeps this fast.
 def skip(n):                                            # n empty cells with nothing above or below
     return ctx([["empty"]] * n, back=[any_] * (W + 1 - n) + [up[0]] * n, ahead=[any_] * (W + 1 - n) + [down[0]] * n)
-rules = [*(skip(n) for n in SKIPS if n <= W),
-         ctx([[x for x in A.values() if x not in live(0) and x != "empty"]], [(0, dies)], back=far(up[0]), ahead=far(down[0]))]
+rules = [skip(n) for n in SKIPS if n <= W]
+if not args.light:
+    rules.append(ctx([[x for x in A.values() if x not in live(0) and x != "empty"]], [(0, dies)],
+                     back=far(up[0]), ahead=far(down[0])))
 rules += [ctx([live(i + j)], [(0, born)], back=far(up[i]), ahead=far(down[j]))
           for n in range(4) for i in range(n + 1) for j in [n - i]]
 rules.append(ctx([[x for x in A.values() if x != "empty"]], [(0, dies)]))
