@@ -103,6 +103,66 @@ generations. The website uses a lighter build that stays within the limit:
     pip install uharfbuzz            # a HarfBuzz as strict as current browsers
     python3 tests/test_life.py web/LifeFont-web.ttf 40 24 150 /tmp/ctshape 60 --browser
 
+## Bonus: a CPU
+
+`CPUFont.ttf` is an 8-bit CPU. Each character is one 12-bit machine word: word `892` (hex) is the character U+E892, which
+means `ADD r1,r2`. The font draws every word as its instruction, runs the program, and shows the output and the registers
+underneath.
+
+![Three programs running on the CPU](Screenshots/cpu.png)
+
+Install it and open `cpu-hello.rtf`, `cpu-fibonacci.rtf` or `cpu-primes.rtf`. To write your own, use the assembler:
+
+            MOV r1, text
+    next:   LD  r0, [r1]
+            JZ  done
+            OUT r0
+            ADD r1, 1
+            JMP next
+    done:   HLT
+    .data
+    text:   .string "Hello World!"
+
+    python3 asm.py programs/hello.asm | pbcopy                # paste it into any text set in CPUFont
+    python3 asm.py programs/hello.asm --rtf hello-cpu.rtf     # or make a TextEdit document
+    python3 asm.py programs/hello.asm --list                  # show the words
+    python3 asm.py programs/reverse.asm --input stressed      # input comes after the data
+
+There are eight registers, `r0` to `r7`, 128 bytes of memory, and up to 128 words of program.
+
+| Bits | Meaning |
+| --- | --- |
+| `0 ddd vvvvvvvv` | Load a value into register `d`. After the `!`, a byte of memory instead |
+| `1 oooo ddd 0sss` | Operation `o` on registers `d` and `s` |
+| `1 oooo ddd 1kkk` | The same with a constant from 0 to 7 |
+| `1 11cc aaaaaaa` | Jump to an address |
+
+- `MOV` `ADD` `SUB` `AND` `OR` `XOR`, `CMP` (a `SUB` that only sets the flags), and `SHR a, b` (a = b / 2)
+- `LD r, [address]` and `ST r, [address]`
+- `JMP`, `JZ` / `JE`, `JNZ` / `JNE`, `JC` / `JB` (after a `CMP`: less than). `JMP` also takes a register
+- `OUT` prints a character, `OUTN` a number, `IN` reads a character or 0 at the end, and `HLT` stops
+- `CALL` and `RET` keep the return address in `r7`, so save it before a nested call
+- `.data`, `.code`, `.string` (ends with a 0), `.byte`, `.space` and `NAME = value`
+
+`MOV`, `ST`, `OUT` and jumps leave the flags alone. Everything else sets them.
+
+Limits:
+
+- A program can run **2,000 instructions**, then `?out of time`. It has to stay on one line.
+- Program and memory are separate, so programs can't change themselves.
+- **In Chrome and Firefox**, use `asm.py --browser`. It adds invisible characters, because browsers limit a font's work by
+  the length of the text, and writes the input as words, because Chrome shapes ordinary letters separately.
+
+Every register, memory byte and program word has its own glyphs, and a rule can ignore any set of glyphs. A rule that
+ignores all memory except byte 37 finds byte 37 right next to the CPU, however far away it is. Each instruction is three
+lookups (read the operand, execute, step), which start others for the register, address and operation involved.
+
+    python3 cpu.py                   # CPUFont.ttf
+    python3 tests/test_cpu.py CPUFont.ttf 2000 /tmp/ctshape 120
+    python3 tests/test_cpu.py CPUFont.ttf 2000 /tmp/ctshape 120 --only browser      # needs uharfbuzz
+
+The tests compare the font with an emulator (`tests/emu.py`).
+
 ## Website
 
 `index.html` is the whole site. It uses the fonts in this folder and in `web/`. To preview it, run
@@ -111,6 +171,6 @@ generations. The website uses a lighter build that stays within the limit:
 ## License
 
 The code is under the MIT License (`LICENSE`). The fonts (`BrainFont.ttf`, `Rule110.ttf`,
-`LifeFont.ttf`, `web/LifeFont-web.ttf` and `base/FragmentMono-Regular.ttf`) are under the SIL Open Font License (`OFL.txt`). Their letter shapes are from
+`LifeFont.ttf`, `CPUFont.ttf`, `web/LifeFont-web.ttf` and `base/FragmentMono-Regular.ttf`) are under the SIL Open Font License (`OFL.txt`). Their letter shapes are from
 [Fragment Mono](https://github.com/weiweihuanghuang/fragment-mono).
 The website's text is set in Familjen Grotesk, under the same license (`web/FamiljenGrotesk-OFL.txt`).
