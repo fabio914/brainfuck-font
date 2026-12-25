@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>These fonts run programs</title>
+<meta name="description" content="Three fonts that compute while they draw your text: a Brainfuck interpreter, Rule 110 and the Game of Life.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'><path fill='%2310243a' d='M1 0h1v1H1zM2 1h1v1H2zM0 2h3v1H0z'/></svg>">
+<style>
+@font-face { font-family: "Familjen Grotesk"; src: url(web/FamiljenGrotesk.ttf); font-weight: 400 700; font-display: swap }
+@font-face { font-family: BrainFont; src: url(BrainFont.ttf); font-display: block }
+@font-face { font-family: Rule110; src: url(Rule110.ttf); font-display: block }
+@font-face { font-family: LifeFont; src: url(web/LifeFont-web.ttf); font-display: block }
+
+:root { --sheet: #cfe6ee; --strip: #fff; --ink: #10243a; --soft: #3d566c; --line: #8fb9c9; --red: #c8203a; --edge: clamp(1.1rem, 5vw, 4rem) }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--sheet); color: var(--ink); font: 1.125rem/1.5 "Familjen Grotesk", sans-serif }
+main, header, footer { max-width: 72rem; margin: 0 auto; padding: 0 var(--edge) }
+header { padding-top: clamp(2.5rem, 8vw, 6rem) }
+h1 { margin: 0; font-size: clamp(2.8rem, 9.5vw, 7rem); line-height: .95; letter-spacing: -.035em; font-weight: 700; text-wrap: balance }
+h2 { margin: 0 0 .5rem; font-size: 2rem; line-height: 1.1; letter-spacing: -.015em }
+p { margin: 0 0 1rem; max-width: 62ch }
+header p { margin-top: 1.5rem; font-size: 1.35rem; line-height: 1.4; max-width: 46ch }
+a { color: inherit; text-underline-offset: .15em }
+a:hover { color: var(--red) }
+section { margin-top: clamp(3.5rem, 8vw, 6rem) }
+
+/* The specimens. Text fields never wrap, which is just what these fonts need. */
+.strip { display: block; width: 100%; margin: 1.25rem 0 .9rem; border: 0; border-radius: 0; background: var(--strip); color: var(--ink);
+  caret-color: var(--red); box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; line-height: normal; letter-spacing: 0; appearance: none }
+.strip:focus { outline: 3px solid var(--red); outline-offset: 0 }
+#brain { font-family: BrainFont; font-size: clamp(13px, 1.55vw, 20px); padding: .9em 1em; height: 4.3em }
+#rule { font-family: Rule110; font-size: clamp(12px, 3.3vw, 20px); padding: .8em .8em 0; height: 26em }
+#life { font-family: LifeFont; font-size: clamp(17px, 4.7vw, 25px); padding: .6em .6em 0; height: 12.6em }
+
+.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1.25rem }
+button { font: inherit; font-size: 1rem; line-height: 1.2; padding: .55rem .9rem; border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); cursor: pointer }
+button:hover { background: var(--strip) }
+button:active, button.main { background: var(--ink); color: #fff }
+button.main:hover { background: #1f4163 }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--red); outline-offset: 2px }
+kbd { font: inherit; font-weight: 700; padding: 0 .35em; background: var(--strip); box-shadow: 0 0 0 1px var(--line) }
+.side { display: grid; grid-template-columns: minmax(0, 33rem) minmax(0, 1fr); column-gap: 3rem; align-items: start }
+.side .strip { margin-top: 0; order: -1 }
+@media (max-width: 60rem) { .side { display: block } }
+.limits { color: var(--soft); font-size: 1rem }
+footer { margin-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: 4rem }
+</style>
+</head>
+<body>
+<header>
+  <h1>These fonts run programs</h1>
+  <p>Each white strip is an ordinary text field. The page only tells it which font to use, and the font computes the answer while drawing your text.</p>
+</header>
+<main>
+  <section aria-labelledby="h-brain">
+    <h2 id="h-brain">BrainFont runs Brainfuck</h2>
+    <p>A program runs once you end it with <kbd>!</kbd>. Click at the end of this one and type it.</p>
+    <input class="strip" id="brain" aria-label="Brainfuck program" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+      value="++++++++[&gt;++++[&gt;++&gt;+++&gt;+++&gt;+&lt;&lt;&lt;&lt;-]&gt;+&gt;+&gt;-&gt;&gt;+[&lt;]&lt;-]&gt;&gt;.&gt;---.+++++++..+++.&gt;&gt;.&lt;-.&lt;.+++.------.--------.&gt;&gt;+.&gt;++.">
+    <div class="row" data-for="brain">
+      <button class="main" data-type="!">Type ! for me</button>
+      <button data-set="++++++++[>++++[>++>+++>+++>+<<<<-]>+>+>->>+[<]<-]>>.>---.+++++++..+++.>>.<-.<.+++.------.--------.>>+.>++.">Hello World</button>
+      <button data-set=",[.,]!this gets echoed">Echo</button>
+      <button data-set=">,[>,]<[.<]!stressed">Reverse</button>
+      <button data-set=",[--------------------------------.,]!lowercase">Uppercase</button>
+      <button data-set="++++++++[>++++++>>>>>++++++<<<<<<-]++++++++++>>>>>+++++++++>+<<--------[++++++++[->>>>>+>>>>>+<<<<<<<<<<<+>]<[++++++++++++++++++++++++++++++++++++++++++++++++.[-]]<<.>>>>>>>>>>++++++++++++++++++++++++++++++++.++++++++++++++++<++++++++++<<<<<<<<<<----------[+>>>>>>+<-[>>]>[----------<++++++++++>>>>+<]>>>+<-<<<<<<<<<<]>>>>>>>>>--------]!">Fibonacci</button>
+    </div>
+    <p>Anything after the <kbd>!</kbd> is the program’s input. In Echo, Reverse and Uppercase, change the text at the end and watch the second line follow.</p>
+    <p class="limits">Programs get 1,200 steps, and brackets can nest 8 deep. If your keyboard turns two hyphens into a dash, turn off smart punctuation.</p>
+  </section>
+
+  <section aria-labelledby="h-life">
+    <h2 id="h-life">LifeFont plays the Game of Life</h2>
+    <p>A font has no clock, so your typing is the clock. Click at the end and hold down <kbd>.</kbd> to move time forward, or delete to go back.</p>
+    <input class="strip" id="life" aria-label="Game of Life pattern" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+      value="24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!">
+    <div class="row" data-for="life">
+      <button class="main" id="play">Play</button>
+      <button id="back">Step back</button>
+      <button id="step">Step</button>
+      <button id="restart">Restart</button>
+    </div>
+    <div class="row" data-for="life">
+      <button data-set="24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!">Glider gun</button>
+      <button data-set="bo$2bo$3o!">Glider</button>
+      <button data-set="9$bo2bo$5bo$bo3bo$2b4o!">Spaceship</button>
+      <button data-set="10$17bo4bo$15b2ob4ob2o$17bo4bo!">Pentadecathlon</button>
+      <button data-set="10$17bo$19bo$16b2o2b3o!">Acorn</button>
+    </div>
+    <p>Play just types dots for you. Patterns are written in <a href="https://conwaylife.com/wiki/Run_Length_Encoded">RLE</a>: <kbd>b</kbd> is a dead cell, <kbd>o</kbd> is a live one, <kbd>$</kbd> ends a row, and a number repeats what follows it.</p>
+    <p class="limits">The board is 40 by 24 and the clock stops at generation 150. Every generation is replayed from the start on each keystroke, so busy patterns slow down.</p>
+  </section>
+
+  <section class="side" aria-labelledby="h-rule">
+    <div>
+      <h2 id="h-rule">Rule110 draws an automaton</h2>
+      <p>Type zeros and ones. Each row below comes from the row above it: a cell looks at itself and its two neighbours to decide whether to be black.</p>
+      <p>Change a single digit and the whole pattern changes. The rule is simple, yet it has been <a href="https://en.wikipedia.org/wiki/Rule_110">proven</a> able to compute anything, given enough room.</p>
+      <div class="row" data-for="rule">
+        <button data-set="0000000000000000000000000000000000000000000000000000000000000001">Single one</button>
+        <button id="random">Random row</button>
+      </div>
+      <p class="limits">It shows 64 generations.</p>
+    </div>
+    <input class="strip" id="rule" aria-label="Row of zeros and ones" inputmode="numeric" autocomplete="off" spellcheck="false"
+      value="0000000000000000000000000000000000000000000000000000000000000001">
+  </section>
+
+  <section aria-labelledby="h-how">
+    <h2 id="h-how">How a font can do this</h2>
+    <p>Fonts contain rules for swapping letters as you type, such as joining f and i into a single shape. These fonts contain thousands of them. Your text becomes a row of invisible symbols that stand for memory, and the rules rewrite that row step by step until it holds the answer.</p>
+    <p>Your browser applies the rules itself, as it does for any font. The only scripts on this page are for the buttons.</p>
+  </section>
+</main>
+<footer>
+  <h2>Use them elsewhere</h2>
+  <p>Install <a href="BrainFont.ttf" download>BrainFont</a>, <a href="LifeFont.ttf" download>LifeFont</a> or <a href="Rule110.ttf" download>Rule110</a>, then choose it in an app such as TextEdit. This LifeFont has a bigger board and runs for longer, but may stop early in browsers.</p>
+  <p>The <a href="https://github.com/fabio914/brainfuck-font">source code and explanations</a> are on GitHub. Inspired by <a href="https://eieio.games/shellvetica/">Shellvetica</a>, a Unix-like shell in a font. Letter shapes are from <a href="https://github.com/weiweihuanghuang/fragment-mono">Fragment Mono</a>.</p>
+</footer>
+<script>
+// The fonts do the computing. These buttons only put text in the fields.
+const $ = id => document.getElementById(id), life = $("life"), play = $("play"), LAST = 150;
+let timer = 0;
+const put = (field, text) => { field.value = text; field.scrollLeft = 0; };
+const ticks = () => (life.value.split("!").slice(1).join("!")).length;
+const stop = () => { clearTimeout(timer); timer = 0; play.textContent = "Play"; };
+const restart = () => put(life, life.value.split("!")[0] + "!");
+const step = () => { if (!life.value.includes("!")) life.value += "!"; else if (ticks() < LAST) put(life, life.value + "."); };
+const loop = () => { step(); if (ticks() >= LAST) stop(); else timer = setTimeout(() => requestAnimationFrame(loop), 70); };
+
+for (const row of document.querySelectorAll("[data-for]")) row.addEventListener("click", e => {
+  const { set, type } = e.target.dataset, field = $(row.dataset.for);
+  if (field === life && set) stop();
+  if (set) put(field, set);
+  if (type && !field.value.includes(type)) put(field, field.value + type);
+});
+play.onclick = () => { if (timer) return stop(); if (ticks() >= LAST) restart(); play.textContent = "Pause"; loop(); };
+$("step").onclick = () => { stop(); step(); };
+$("back").onclick = () => { stop(); if (ticks()) put(life, life.value.slice(0, -1)); };
+$("restart").onclick = () => { stop(); restart(); };
+life.addEventListener("beforeinput", stop);
+$("random").onclick = () => put($("rule"), Array.from({ length: 64 }, () => +(Math.random() < .5)).join(""));
+</script>
+</body>
+</html>
