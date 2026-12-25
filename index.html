@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>These fonts run programs</title>
-<meta name="description" content="Three fonts that compute while they draw your text: a Brainfuck interpreter, Rule 110 and the Game of Life.">
+<meta name="description" content="Four fonts that compute while they draw your text: a Brainfuck interpreter, an 8-bit CPU, the Game of Life and Rule 110.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'><path fill='%2310243a' d='M1 0h1v1H1zM2 1h1v1H2zM0 2h3v1H0z'/></svg>">
 <style>
 @font-face { font-family: "Familjen Grotesk"; src: url(web/FamiljenGrotesk.ttf); font-weight: 400 700; font-display: swap }
 @font-face { font-family: BrainFont; src: url(BrainFont.ttf); font-display: block }
 @font-face { font-family: Rule110; src: url(Rule110.ttf); font-display: block }
+@font-face { font-family: CPUFont; src: url(CPUFont.ttf); font-display: block }
+@font-face { font-family: "Fragment Mono"; src: url(base/FragmentMono-Regular.ttf); font-display: swap }
 @font-face { font-family: LifeFont; src: url(web/LifeFont-web.ttf); font-display: block }
 
 :root { --sheet: #cfe6ee; --strip: #fff; --ink: #10243a; --soft: #3d566c; --line: #8fb9c9; --red: #c8203a; --edge: clamp(1.1rem, 5vw, 4rem) }
@@ -30,6 +32,11 @@ section { margin-top: clamp(3.5rem, 8vw, 6rem) }
   caret-color: var(--red); box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; line-height: normal; letter-spacing: 0; appearance: none }
 .strip:focus { outline: 3px solid var(--red); outline-offset: 0 }
 #brain { font-family: BrainFont; font-size: clamp(13px, 1.55vw, 20px); padding: .9em 1em; height: 4.3em }
+#cpu { font-family: CPUFont; font-size: clamp(12.5px, 1.9vw, 22px); padding: .9em 1em; height: 5em }
+#cpu.old { color: var(--line) }
+#source, #input { font-family: "Fragment Mono", monospace; font-size: 1rem }
+#source { height: 26rem; padding: .8rem 1rem; line-height: 1.5; white-space: pre; overflow: auto; resize: vertical; tab-size: 8 }
+#input { margin: .3rem 0 1.25rem; padding: .55rem .75rem }
 #rule { font-family: Rule110; font-size: clamp(12px, 3.3vw, 20px); padding: .8em .8em 0; height: 26em }
 #life { font-family: LifeFont; font-size: clamp(17px, 4.7vw, 25px); padding: .6em .6em 0; height: 12.6em }
 
@@ -42,7 +49,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 kbd { font: inherit; font-weight: 700; padding: 0 .35em; background: var(--strip); box-shadow: 0 0 0 1px var(--line) }
 .side { display: grid; grid-template-columns: minmax(0, 33rem) minmax(0, 1fr); column-gap: 3rem; align-items: start }
 .side .strip { margin-top: 0; order: -1 }
-@media (max-width: 60rem) { .side { display: block } }
+.side .wide { grid-column: 1 / -1; order: 1; margin-bottom: 0 }
+.side .strip.wide { margin-top: 1.25rem }
+.side #input { order: 0; margin: .3rem 0 1.25rem }
+@media (max-width: 60rem) { .side { display: block } .side .strip { margin-top: 1.25rem } }
+#problem { min-height: 1.5em; margin: .5rem 0; color: var(--red); max-width: none }
+label { font-weight: 700 }
 .limits { color: var(--soft); font-size: 1rem }
 footer { margin-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: 4rem }
 </style>
@@ -68,6 +80,30 @@ footer { margin-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: 4rem }
     </div>
     <p>Anything after the <kbd>!</kbd> is the program’s input. In Echo, Reverse and Uppercase, change the text at the end and watch the second line follow.</p>
     <p class="limits">Programs get 1,200 steps, and brackets can nest 8 deep. If your keyboard turns two hyphens into a dash, turn off smart punctuation.</p>
+  </section>
+
+  <section class="side" aria-labelledby="h-cpu">
+    <div>
+      <h2 id="h-cpu">CPUFont is an 8-bit CPU</h2>
+      <p>In this font, every character is a machine instruction. Edit the assembly and watch the strip below it: the font draws each instruction, runs the program, and shows the output and the registers.</p>
+      <div class="row" id="programs">
+        <button data-program="hello">Hello World</button>
+        <button data-program="fibonacci">Fibonacci</button>
+        <button data-program="primes">Primes</button>
+        <button data-program="calls">Multiply</button>
+        <button data-program="reverse" data-input="stressed">Reverse</button>
+      </div>
+      <label for="input">Input for the program</label>
+      <input class="strip" id="input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <textarea class="strip" id="source" aria-label="Assembly program" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <input class="strip wide" id="cpu" aria-label="The program as characters, run by the font" readonly>
+    <p class="wide" id="problem" role="status"></p>
+    <div class="wide">
+      <p>A small script turns the assembly into characters, one for each instruction. It doesn’t run them: that is up to the font. <kbd>ADD r1, r2</kbd> is always the character U+E892.</p>
+      <div class="row"><button id="copy">Copy the characters</button></div>
+      <p class="limits">Programs get 2,000 steps, 128 instructions and 128 bytes of memory. There are eight registers, r0 to r7. The <a href="https://github.com/fabio914/brainfuck-font#bonus-a-cpu">instructions are listed on GitHub</a>.</p>
+    </div>
   </section>
 
   <section aria-labelledby="h-life">
@@ -110,12 +146,12 @@ footer { margin-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: 4rem }
   <section aria-labelledby="h-how">
     <h2 id="h-how">How a font can do this</h2>
     <p>Fonts contain rules for swapping letters as you type, such as joining f and i into a single shape. These fonts contain thousands of them. Your text becomes a row of invisible symbols that stand for memory, and the rules rewrite that row step by step until it holds the answer.</p>
-    <p>Your browser applies the rules itself, as it does for any font. The only scripts on this page are for the buttons.</p>
+    <p>Your browser applies the rules itself, as it does for any font. The scripts on this page only work the buttons and translate the assembly.</p>
   </section>
 </main>
 <footer>
   <h2>Use them elsewhere</h2>
-  <p>Install <a href="BrainFont.ttf" download>BrainFont</a>, <a href="LifeFont.ttf" download>LifeFont</a> or <a href="Rule110.ttf" download>Rule110</a>, then choose it in an app such as TextEdit. This LifeFont has a bigger board and runs for longer, but may stop early in browsers.</p>
+  <p>Install <a href="BrainFont.ttf" download>BrainFont</a>, <a href="CPUFont.ttf" download>CPUFont</a>, <a href="LifeFont.ttf" download>LifeFont</a> or <a href="Rule110.ttf" download>Rule110</a>, then choose it in an app such as TextEdit. This LifeFont has a bigger board and runs for longer, but may stop early in browsers.</p>
   <p>The <a href="https://github.com/fabio914/brainfuck-font">source code and explanations</a> are on GitHub. Inspired by <a href="https://eieio.games/shellvetica/">Shellvetica</a>, a Unix-like shell in a font. Letter shapes are from <a href="https://github.com/weiweihuanghuang/fragment-mono">Fragment Mono</a>.</p>
 </footer>
 <script>
@@ -141,6 +177,37 @@ $("back").onclick = () => { stop(); if (ticks()) put(life, life.value.slice(0, -
 $("restart").onclick = () => { stop(); restart(); };
 life.addEventListener("beforeinput", stop);
 $("random").onclick = () => put($("rule"), Array.from({ length: 64 }, () => +(Math.random() < .5)).join(""));
+</script>
+<script type="module">
+// Turns the assembly into characters. Running them is up to the font.
+import { assemble, toText } from "./web/asm.js";
+const source = $("source"), input = $("input"), cpu = $("cpu"), problem = $("problem"), copy = $("copy");
+let program = null;
+const update = () => {
+  try { program = assemble(source.value); problem.textContent = ""; }
+  catch (e) { problem.textContent = e.message[0].toUpperCase() + e.message.slice(1); }
+  cpu.classList.toggle("old", problem.textContent !== "");  // after a mistake, the last good program stays, dimmed
+  if (!program) return;
+  put(cpu, toText(program, input.value, true));
+};
+const load = async ({ program: name, input: text = "" }) => {
+  try {
+    const answer = await fetch(`programs/${name}.asm`);
+    if (!answer.ok) throw 0;
+    source.value = await answer.text();
+  } catch { problem.textContent = "Couldn’t load that program. Check your connection and try again."; return; }
+  source.scrollTop = source.scrollLeft = 0; input.value = text; update();
+};
+source.addEventListener("input", update);
+input.addEventListener("input", update);
+$("programs").addEventListener("click", e => { if (e.target.dataset.program) load(e.target.dataset); });
+copy.onclick = async () => {                                // plain input, so it can be edited in other apps
+  if (!program) return;
+  let done = "Copied";
+  try { await navigator.clipboard.writeText(toText(program, input.value)); } catch { done = "Couldn’t copy"; }
+  copy.textContent = done; setTimeout(() => copy.textContent = "Copy the characters", 1500);
+};
+if (!source.value) load({ program: "hello" }); else update();        // browsers may restore the text after a reload
 </script>
 </body>
 </html>
