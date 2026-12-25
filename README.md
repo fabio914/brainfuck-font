@@ -161,11 +161,12 @@ lookups (read the operand, execute, step), which start others for the register, 
     python3 tests/test_cpu.py CPUFont.ttf 2000 /tmp/ctshape 120
     python3 tests/test_cpu.py CPUFont.ttf 2000 /tmp/ctshape 120 --only browser      # needs uharfbuzz
 
-The tests compare the font with an emulator (`tests/emu.py`).
+The tests compare the font with an emulator (`tests/emu.py`). The website has its own copy of the assembler in
+`web/asm.js`, and `tests/test_asm_js.py` (needs Node.js) checks that it agrees with `asm.py`.
 
 ## Website
 
-`index.html` is the whole site. It uses the fonts in this folder and in `web/`. To preview it, run
+`index.html` is the whole site. It uses the fonts in this folder and in `web/`, and the programs in `programs/`. To preview it, run
 `python3 -m http.server` here and open <http://localhost:8000>.
 
 ## License

@@ -1,4 +1,4 @@
-; Prints its input backwards. Run with --input "stressed"
+; Prints its input backwards.
         MOV r1, 0
 read:   IN  r0              ; IN gives 0 when there is nothing left
         JZ  write
