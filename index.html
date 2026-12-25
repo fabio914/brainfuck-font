@@ -32,7 +32,7 @@ section { margin-top: clamp(3.5rem, 8vw, 6rem) }
   caret-color: var(--red); box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; line-height: normal; letter-spacing: 0; appearance: none }
 .strip:focus { outline: 3px solid var(--red); outline-offset: 0 }
 #brain { font-family: BrainFont; font-size: clamp(13px, 1.55vw, 20px); padding: .9em 1em; height: 4.3em }
-#cpu { font-family: CPUFont; font-size: clamp(12.5px, 1.9vw, 22px); padding: .9em 1em; height: 5em }
+#cpu { font-family: CPUFont; font-size: clamp(12.5px, 1.9vw, 22px); padding: .9em 1em; height: 8.4em }
 #cpu.old { color: var(--line) }
 #source, #input { font-family: "Fragment Mono", monospace; font-size: 1rem }
 #source { height: 26rem; padding: .8rem 1rem; line-height: 1.5; white-space: pre; overflow: auto; resize: vertical; tab-size: 8 }
@@ -91,6 +91,7 @@ footer { margin-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: 4rem }
         <button data-program="fibonacci">Fibonacci</button>
         <button data-program="primes">Primes</button>
         <button data-program="calls">Multiply</button>
+        <button data-program="sierpinski">Triangle</button>
         <button data-program="reverse" data-input="stressed">Reverse</button>
       </div>
       <label for="input">Input for the program</label>
@@ -102,8 +103,13 @@ footer { margin-top: clamp(3.5rem, 8vw, 6rem); padding-bottom: 4rem }
     <div class="wide">
       <p>A small script turns the assembly into characters, one for each instruction. It doesn’t run them: that is up to the font. <kbd>ADD r1, r2</kbd> is always the character U+E892.</p>
       <div class="row"><button id="copy">Copy the characters</button></div>
-      <p class="limits">Programs get 2,000 steps, 128 instructions and 128 bytes of memory. There are eight registers, r0 to r7. The <a href="https://github.com/fabio914/brainfuck-font#bonus-a-cpu">instructions are listed on GitHub</a>.</p>
+      <p class="limits">Programs get 2,000 steps, 128 instructions and 128 bytes of memory. There are eight registers, r0 to r7, and addresses from 128 up are a screen of 32 by 32 pixels. The <a href="https://github.com/fabio914/brainfuck-font#bonus-a-cpu">instructions are listed on GitHub</a>.</p>
     </div>
+  </section>
+
+  <section aria-labelledby="h-game">
+    <h2 id="h-game">A game without JavaScript</h2>
+    <p>With CPUFont, a page can compute without any script. In this <a href="tictactoe.html">game of tic-tac-toe</a>, CSS hands your moves to the font, and the font works out its reply and draws the board. You can’t win.</p>
   </section>
 
   <section aria-labelledby="h-life">
