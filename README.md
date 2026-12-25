@@ -51,8 +51,25 @@ instructions and labels each bracket with its depth. Each cycle is then four loo
 A lookup runs once per layout, so the loop is unrolled: the same four are listed 1,200 times, all
 pointing at one copy of the rules.
 
+## Bonus: Rule 110
+
+`Rule110.ttf` is a second font. It treats a line of `0`s and `1`s as a row of cells and draws the next 64
+generations of the [Rule 110](https://en.wikipedia.org/wiki/Rule_110) cellular automaton below it, live as
+you type. Install it and open `rule110.rtf`.
+
+![Rule 110 drawn by the font](Screenshots/rule110.png)
+
+The pattern grows to the left, so start with plenty of `0`s. Cells past either end count as 0.
+
+Each generation is a single lookup. Lookups edit text from left to right, so a cell's left neighbour has
+already changed by the time the cell is processed. Every cell glyph therefore stores its old and new value.
+
+    python3 rule110.py               # Rule110.ttf
+    python3 rule110.py --rule 30     # Rule30.ttf, or any other rule from 0 to 255
+    python3 tests/test_rule110.py Rule110.ttf 110 64 /tmp/ctshape
+
 ## License
 
-The code is under the MIT License (`LICENSE`). The fonts, `BrainFont.ttf` and `base/FragmentMono-Regular.ttf`,
-are under the SIL Open Font License (`OFL.txt`). BrainFont's letter shapes are from
+The code is under the MIT License (`LICENSE`). The fonts (`BrainFont.ttf`, `Rule110.ttf` and
+`base/FragmentMono-Regular.ttf`) are under the SIL Open Font License (`OFL.txt`). Their letter shapes are from
 [Fragment Mono](https://github.com/weiweihuanghuang/fragment-mono).
